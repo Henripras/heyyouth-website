@@ -694,7 +694,28 @@
         if (backdrop) backdrop.classList.remove('hidden');
     }
     window.openSidebar = openSidebar;
+    var currentActiveTab = 'homepage';
+
+    window.toggleRelawanSubmenu = function () {
+        var submenu = document.getElementById('relawan-submenu');
+        var chevron = document.getElementById('relawan-chevron');
+        var isRelawanActive = (currentActiveTab === 'registrasi' || currentActiveTab === 'mentoring');
+
+        if (!isRelawanActive) {
+            if (submenu) submenu.classList.remove('hidden');
+            if (chevron) chevron.classList.add('rotate-180');
+            switchTab('registrasi');
+            return;
+        }
+
+        if (submenu) {
+            var isHidden = submenu.classList.toggle('hidden');
+            if (chevron) chevron.classList.toggle('rotate-180', !isHidden);
+        }
+    };
+
     function switchTab(tab) {
+        currentActiveTab = tab;
         editingItem = null;
         editingSection = null;
 
@@ -703,6 +724,23 @@
             var isActive = (dt === tab) || (dt === 'relawan' && (tab === 'mentoring' || tab === 'registrasi'));
             el.classList.toggle('active', isActive);
         });
+
+        document.querySelectorAll('.sidebar-sublink').forEach(function (el) {
+            var dt = el.getAttribute('data-tab');
+            el.classList.toggle('active', dt === tab);
+        });
+
+        var relawanSubmenu = document.getElementById('relawan-submenu');
+        var relawanChevron = document.getElementById('relawan-chevron');
+        if (relawanSubmenu) {
+            if (tab === 'registrasi' || tab === 'mentoring') {
+                relawanSubmenu.classList.remove('hidden');
+                if (relawanChevron) relawanChevron.classList.add('rotate-180');
+            } else {
+                relawanSubmenu.classList.add('hidden');
+                if (relawanChevron) relawanChevron.classList.remove('rotate-180');
+            }
+        }
 
         document.getElementById('view-homepage').classList.add('hidden');
         document.getElementById('view-about').classList.add('hidden');
@@ -2038,6 +2076,7 @@
         } catch (e) { }
 
         safeSetText('count-relawan', volRegCount);
+        safeSetText('count-sub-registrasi', volRegCount);
         safeSetText('count-mentoring-cat', tcCount);
         safeSetText('hero-stat-relawan', volRegCount);
     }
@@ -5951,6 +5990,323 @@
 
 
     /* =========================================
+       FITUR 3: KEAMANAN & UTILITAS ADMIN (PROFIL, VERIFIKASI SESI, BACKUP & RESTORE JSON)
+       ========================================= */
+    var BACKUP_KEYS = [
+        { key: 'hey_youth_cms', type: 'object' },
+        { key: 'sd_categories', type: 'array' },
+        { key: 'teacher_classes', type: 'array' },
+        { key: 'teacher_class_registrations', type: 'array' },
+        { key: 'mock_fb_list_certificates', type: 'array' },
+        { key: 'event_registrations', type: 'array' },
+        { key: 'heyyouth_volunteer_registrations', type: 'array' }
+    ];
+    var pendingRestorePayload = null;
+
+    function updateAdminProfileDisplay(session) {
+        var user = session && session.user ? session.user : null;
+        var email = (user && user.email) || window._currentAdminEmail || localStorage.getItem('hey_youth_last_login_email') || 'Admin';
+        var metaName = (user && user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || '';
+        var shortName = metaName || (email.indexOf('@') !== -1 ? email.split('@')[0] : email);
+
+        safeSetText('admin-user-display', shortName);
+        safeSetText('util-admin-name', metaName || shortName);
+        safeSetText('util-admin-email', email);
+        safeSetText('util-admin-initial', (shortName || 'A').charAt(0).toUpperCase());
+
+        if (session && session.expires_at) {
+            try {
+                var expDate = new Date(session.expires_at * 1000);
+                safeSetText('util-session-expiry', expDate.toLocaleString('id-ID', {
+                    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                }));
+                safeSetText('util-session-status', 'Aktif & Terautentikasi');
+            } catch (e) { }
+        }
+    }
+
+    function refreshBackupStatsUI() {
+        try {
+            var cms = (typeof getData === 'function') ? getData() : {};
+            var cmsTotal =
+                (cms.externalTestimonials || []).length +
+                (cms.internalTestimonials || []).length +
+                (cms.faqs || []).length +
+                (cms.locations || []).length +
+                (cms.team || []).length +
+                (cms.activityCards || []).length +
+                (cms.podcasts || []).length +
+                (cms.partners || []).length +
+                (cms.events || []).length +
+                (cms.fieldStories || []).length;
+            var tcTotal = (JSON.parse(localStorage.getItem('teacher_classes') || '[]') || []).length +
+                          (JSON.parse(localStorage.getItem('sd_categories') || '[]') || []).length;
+            var certTotal = (JSON.parse(localStorage.getItem('mock_fb_list_certificates') || '[]') || []).length;
+            var regTotal = (JSON.parse(localStorage.getItem('event_registrations') || '[]') || []).length +
+                           (JSON.parse(localStorage.getItem('heyyouth_volunteer_registrations') || '[]') || []).length +
+                           (JSON.parse(localStorage.getItem('teacher_class_registrations') || '[]') || []).length;
+
+            safeSetText('backup-stat-cms', cmsTotal);
+            safeSetText('backup-stat-classes', tcTotal);
+            safeSetText('backup-stat-certs', certTotal);
+            safeSetText('backup-stat-regs', regTotal);
+        } catch (e) { }
+    }
+
+    window.switchAdminUtilTab = function (tab) {
+        var isBackup = tab === 'backup';
+        var panelProfile = document.getElementById('util-panel-profile');
+        var panelBackup = document.getElementById('util-panel-backup');
+        var btnProfile = document.getElementById('util-tab-profile');
+        var btnBackup = document.getElementById('util-tab-backup');
+
+        if (panelProfile) panelProfile.classList.toggle('hidden', isBackup);
+        if (panelBackup) panelBackup.classList.toggle('hidden', !isBackup);
+
+        var activeCls = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-bold bg-[#00A3FF] text-white shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer';
+        var idleCls = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-all flex items-center justify-center gap-1.5 cursor-pointer';
+
+        if (btnProfile) btnProfile.className = isBackup ? idleCls : activeCls;
+        if (btnBackup) btnBackup.className = isBackup ? activeCls : idleCls;
+
+        if (isBackup) refreshBackupStatsUI();
+    };
+
+    window.openAdminUtilitiesModal = function (initialTab) {
+        var modal = document.getElementById('modal-admin-utilities');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        window.switchAdminUtilTab(initialTab === 'backup' ? 'backup' : 'profile');
+        refreshBackupStatsUI();
+
+        var sb = window.supabaseClient || window.supabase;
+        if (sb && sb.auth) {
+            sb.auth.getSession().then(function (res) {
+                if (res && res.data && res.data.session) {
+                    updateAdminProfileDisplay(res.data.session);
+                }
+            }).catch(function () { });
+        }
+    };
+
+    window.closeAdminUtilitiesModal = function () {
+        var modal = document.getElementById('modal-admin-utilities');
+        if (modal) modal.classList.add('hidden');
+    };
+
+    window.verifyAdminSession = async function () {
+        var btn = document.getElementById('btn-verify-session');
+        var sb = window.supabaseClient || window.supabase;
+        if (!sb || !sb.auth) {
+            showToast('Klien autentikasi belum siap.', 'error');
+            return;
+        }
+        if (btn) btn.disabled = true;
+        try {
+            var userRes = await sb.auth.getUser();
+            var sessionRes = await sb.auth.getSession();
+            if (userRes && !userRes.error && userRes.data && userRes.data.user && sessionRes && sessionRes.data && sessionRes.data.session) {
+                updateAdminProfileDisplay(sessionRes.data.session);
+                showToast('Sesi valid & aktif sebagai ' + (userRes.data.user.email || 'Admin'), 'success');
+            } else {
+                safeSetText('util-session-status', 'Kedaluwarsa');
+                showToast('Sesi sudah berakhir. Mengarahkan ke halaman login...', 'error');
+                setTimeout(function () { window.location.href = 'Login.html'; }, 1200);
+            }
+        } catch (err) {
+            showToast('Gagal memverifikasi sesi ke server.', 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    };
+
+    window.exportCmsBackupJson = function () {
+        try {
+            var payloadData = {};
+            BACKUP_KEYS.forEach(function (spec) {
+                var raw = localStorage.getItem(spec.key);
+                if (raw !== null) {
+                    try {
+                        payloadData[spec.key] = JSON.parse(raw);
+                    } catch (e) {
+                        payloadData[spec.key] = spec.type === 'object' ? {} : [];
+                    }
+                } else if (spec.key === 'hey_youth_cms' && typeof getData === 'function') {
+                    payloadData[spec.key] = getData();
+                } else {
+                    payloadData[spec.key] = spec.type === 'object' ? {} : [];
+                }
+            });
+
+            var adminEmail = window._currentAdminEmail || localStorage.getItem('hey_youth_last_login_email') || 'Admin';
+            var backupObj = {
+                meta: {
+                    app: 'heyyouth-cms',
+                    version: '3.1',
+                    exported_at: new Date().toISOString(),
+                    exported_by: adminEmail
+                },
+                data: payloadData
+            };
+
+            var jsonStr = JSON.stringify(backupObj, null, 2);
+            var blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            var dateStamp = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = 'heyyouth-cms-backup-' + dateStamp + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            try {
+                addActivityLog('EKSPOR', 'Backup CMS', 'Mengunduh file backup JSON lengkap (' + a.download + ')');
+            } catch (e) { }
+            showToast('Backup JSON berhasil diunduh: ' + a.download, 'success');
+        } catch (err) {
+            console.error('exportCmsBackupJson error:', err);
+            showToast('Gagal membuat file backup JSON.', 'error');
+        }
+    };
+
+    function validateBackupPayload(parsed) {
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return 'Struktur JSON tidak valid (bukan objek).';
+        }
+        if (!parsed.meta || parsed.meta.app !== 'heyyouth-cms') {
+            return 'File ditolak: bukan file backup resmi Hey Youth! CMS (meta.app tidak cocok).';
+        }
+        if (!parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
+            return 'File ditolak: properti "data" hilang atau rusak.';
+        }
+        for (var i = 0; i < BACKUP_KEYS.length; i++) {
+            var spec = BACKUP_KEYS[i];
+            if (Object.prototype.hasOwnProperty.call(parsed.data, spec.key)) {
+                var val = parsed.data[spec.key];
+                if (spec.type === 'array' && !Array.isArray(val)) {
+                    return 'Format data tidak valid pada bagian "' + spec.key + '" (harus berupa daftar/array).';
+                }
+                if (spec.type === 'object' && (!val || typeof val !== 'object' || Array.isArray(val))) {
+                    return 'Format data tidak valid pada bagian "' + spec.key + '" (harus berupa objek).';
+                }
+            }
+        }
+        return null;
+    }
+
+    window.onRestoreBackupFileSelected = function (inputEl) {
+        var infoEl = document.getElementById('restore-file-info');
+        var restoreBtn = document.getElementById('btn-restore-backup');
+        pendingRestorePayload = null;
+        if (restoreBtn) restoreBtn.disabled = true;
+
+        var file = inputEl && inputEl.files && inputEl.files[0];
+        if (!file) {
+            if (infoEl) infoEl.innerHTML = 'Klik untuk memilih file <code class="text-[#00A3FF]">heyyouth-cms-backup-*.json</code>';
+            return;
+        }
+
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+            try {
+                var parsed = JSON.parse(ev.target.result);
+                var validationError = validateBackupPayload(parsed);
+                if (validationError) {
+                    if (infoEl) infoEl.innerHTML = '<span class="text-red-500 font-bold"><i class="fas fa-times-circle mr-1"></i>' + escapeHtml(validationError) + '</span>';
+                    showToast(validationError, 'error');
+                    return;
+                }
+                pendingRestorePayload = parsed;
+                var exportDate = parsed.meta.exported_at ? new Date(parsed.meta.exported_at).toLocaleString('id-ID') : '-';
+                if (infoEl) {
+                    infoEl.innerHTML = '<span class="text-emerald-600 dark:text-emerald-400 font-bold"><i class="fas fa-check-circle mr-1"></i>' + escapeHtml(file.name) + '</span>' +
+                        '<span class="block text-[10px] text-gray-400 mt-0.5">Valid (v' + escapeHtml(parsed.meta.version || '3.1') + ') • Dibuat: ' + escapeHtml(exportDate) + '</span>';
+                }
+                if (restoreBtn) restoreBtn.disabled = false;
+            } catch (e) {
+                if (infoEl) infoEl.innerHTML = '<span class="text-red-500 font-bold"><i class="fas fa-times-circle mr-1"></i>File bukan JSON yang valid atau file korup.</span>';
+                showToast('Gagal membaca JSON: pastikan file tidak rusak.', 'error');
+            }
+        };
+        reader.readAsText(file);
+    };
+
+    window.importCmsBackupJson = function () {
+        if (!pendingRestorePayload) {
+            showToast('Pilih file backup JSON yang valid terlebih dahulu.', 'error');
+            return;
+        }
+        var errMsg = validateBackupPayload(pendingRestorePayload);
+        if (errMsg) {
+            showToast(errMsg, 'error');
+            return;
+        }
+        if (!confirm('Apakah Anda yakin ingin memulihkan seluruh data CMS dari file backup ini? Data lokal saat ini akan digantikan oleh isi file backup.')) {
+            return;
+        }
+
+        // Rollback snapshot sebelum menulis data baru
+        var rollbackSnapshot = {};
+        BACKUP_KEYS.forEach(function (spec) {
+            rollbackSnapshot[spec.key] = localStorage.getItem(spec.key);
+        });
+        var prevClearedFlag = localStorage.getItem('heyyouth_volunteers_cleared');
+
+        try {
+            var restoreData = pendingRestorePayload.data;
+            BACKUP_KEYS.forEach(function (spec) {
+                if (Object.prototype.hasOwnProperty.call(restoreData, spec.key)) {
+                    var valueToStore = spec.key === 'hey_youth_cms' && typeof sanitizeCmsData === 'function'
+                        ? sanitizeCmsData(restoreData[spec.key])
+                        : restoreData[spec.key];
+                    localStorage.setItem(spec.key, JSON.stringify(valueToStore));
+                    if (spec.key === 'hey_youth_cms') {
+                        memoryData = valueToStore;
+                    }
+                }
+            });
+
+            if (Array.isArray(restoreData.heyyouth_volunteer_registrations) && restoreData.heyyouth_volunteer_registrations.length > 0) {
+                localStorage.removeItem('heyyouth_volunteers_cleared');
+            }
+
+            if (typeof renderAllLists === 'function') renderAllLists();
+            refreshBackupStatsUI();
+
+            try {
+                var backupTime = pendingRestorePayload.meta.exported_at || '-';
+                addActivityLog('RESTORE', 'Backup CMS', 'Memulihkan data CMS dari backup (' + backupTime + ')');
+            } catch (e) { }
+
+            pendingRestorePayload = null;
+            var fileInput = document.getElementById('cms-restore-file-input');
+            if (fileInput) fileInput.value = '';
+            var infoEl = document.getElementById('restore-file-info');
+            if (infoEl) infoEl.innerHTML = 'Klik untuk memilih file <code class="text-[#00A3FF]">heyyouth-cms-backup-*.json</code>';
+            var restoreBtn = document.getElementById('btn-restore-backup');
+            if (restoreBtn) restoreBtn.disabled = true;
+
+            showToast('Data CMS berhasil dipulihkan dari file backup!', 'success');
+        } catch (err) {
+            // Rollback otomatis jika proses restore gagal di tengah jalan
+            console.error('Restore failed, rolling back:', err);
+            BACKUP_KEYS.forEach(function (spec) {
+                var oldVal = rollbackSnapshot[spec.key];
+                if (oldVal === null) {
+                    localStorage.removeItem(spec.key);
+                } else {
+                    localStorage.setItem(spec.key, oldVal);
+                }
+            });
+            if (prevClearedFlag === null) localStorage.removeItem('heyyouth_volunteers_cleared');
+            else localStorage.setItem('heyyouth_volunteers_cleared', prevClearedFlag);
+            showToast('Restore gagal & data dikembalikan ke kondisi sebelumnya.', 'error');
+        }
+    };
+
+    /* =========================================
        ========================================= */
     async function initDashboard() {
         try {
@@ -5998,11 +6354,24 @@
                 window._currentAdminEmail = result.data.session.user.email || 'Admin';
                 localStorage.setItem('hey_youth_last_login_email', window._currentAdminEmail);
             }
+            updateAdminProfileDisplay(result.data.session);
             initDashboard();
         } else {
             window.location.href = 'Login.html';
         }
     });
+
+    // Session guard jika token berakhir atau sign-out dari tab lain
+    if (supabase.auth && typeof supabase.auth.onAuthStateChange === 'function') {
+        supabase.auth.onAuthStateChange(function (event, session) {
+            if (event === 'SIGNED_OUT' || !session) {
+                safeSetText('util-session-status', 'Kedaluwarsa');
+                window.location.href = 'Login.html';
+            } else {
+                updateAdminProfileDisplay(session);
+            }
+        });
+    }
 })();
 
 // === UNIVERSAL TABLE PAGINATION & CONTROLS (10 DATA PER PAGE) ===
@@ -6332,6 +6701,8 @@ document.addEventListener('DOMContentLoaded', function () {
         { id: 'registrasi', title: 'Pendaftaran Relawan (Volunteer Registration)', desc: 'Data formulir relawan baru & sync Google Form', icon: 'fas fa-id-card text-blue-500', action: function () { switchTab('registrasi'); } },
         { id: 'activity-log', title: 'Log Aktivitas Admin (Audit Trail)', desc: 'Rekam jejak aksi & perubahan data di sistem', icon: 'fas fa-history text-emerald-500', action: function () { switchTab('activity-log'); } },
         { id: 'theme-toggle', title: 'Ganti Mode Tampilan (Dark / Light Mode)', desc: 'Beralih antara tema Terang dan Dark Mode Tech', icon: 'fas fa-circle-half-stroke text-[#00A3FF]', action: function () { if (window.toggleThemeMode) window.toggleThemeMode(); } },
+        { id: 'admin-utilities', title: 'Profil & Keamanan Akun Admin', desc: 'Verifikasi sesi aktif, ubah password, dan info akun', icon: 'fas fa-user-shield text-[#00A3FF]', action: function () { if (window.openAdminUtilitiesModal) window.openAdminUtilitiesModal('profile'); } },
+        { id: 'cms-backup', title: 'Backup & Restore Data CMS (JSON)', desc: 'Ekspor cadangan penuh .json atau pulihkan data CMS', icon: 'fas fa-database text-emerald-500', action: function () { if (window.openAdminUtilitiesModal) window.openAdminUtilitiesModal('backup'); } },
         { id: 'logout', title: 'Logout (Keluar dari Akun CMS)', desc: 'Akhiri sesi aman administrator', icon: 'fas fa-sign-out-alt text-red-500', action: function () { logout(); } }
     ];
 
@@ -6437,6 +6808,7 @@ document.addEventListener('DOMContentLoaded', function () {
             window.toggleCommandPalette();
         } else if (e.key === 'Escape') {
             window.closeCommandPalette();
+            if (window.closeAdminUtilitiesModal) window.closeAdminUtilitiesModal();
         }
     });
 })();
