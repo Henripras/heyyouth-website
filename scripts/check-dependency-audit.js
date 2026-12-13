@@ -31,7 +31,8 @@ function evaluateAudit(report, policy) {
 function run() {
   const projectRoot = path.resolve(__dirname, '..');
   const policy = DEPENDENCY_POLICY;
-  const result = spawnSync('npm', ['audit', '--json'], {
+  const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  const result = spawnSync(npmCommand, ['audit', '--json'], {
     cwd: projectRoot,
     encoding: 'utf8',
     maxBuffer: 10 * 1024 * 1024

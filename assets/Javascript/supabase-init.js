@@ -10,33 +10,46 @@ const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 window.supabase = supabaseClient;
 window.supabaseClient = supabaseClient;
 
+// Shared HTML sanitizer integration
+function sanitizeCmsText(str) {
+    if (typeof window !== 'undefined' && window.HeyYouthSanitizer) {
+        return window.HeyYouthSanitizer.sanitizeText(str);
+    }
+    return typeof str === 'string' ? str.replace(/<[^>]*>/g, '').trim() : '';
+}
+
+function sanitizeCmsHtml(str) {
+    if (typeof window !== 'undefined' && window.HeyYouthSanitizer) {
+        return window.HeyYouthSanitizer.sanitizeRichText(str);
+    }
+    return typeof str === 'string' ? str : '';
+}
+
 // Helpers to sanitize and clean bilingual span tags if present
 function cleanLangText(str, preferredLang) {
     if (!str || typeof str !== 'string') return '';
     var lang = preferredLang || 'id';
-    var reg = new RegExp('<span class=[\"\']lang-' + lang + '[\"\']>([\\s\\S]*?)<\\/span>', 'i');
+    var reg = new RegExp('<span class=["\']lang-' + lang + '["\']>([\\s\\S]*?)<\\/span>', 'i');
     var match = str.match(reg);
-    if (match && match[1]) {
-        return match[1].replace(/<[^>]+>/g, '').trim();
-    }
-    if (/<span class=[\"\']lang-/i.test(str)) {
-        return str.replace(/<[^>]+>/g, '').trim();
-    }
-    return str;
+    var cleaned = match && match[1]
+        ? match[1]
+        : /<span class=["\']lang-/i.test(str)
+            ? str.replace(/<[^>]+>/g, '')
+            : str;
+    return sanitizeCmsText(cleaned);
 }
 
 function cleanLangHtml(str, preferredLang) {
     if (!str || typeof str !== 'string') return '';
     var lang = preferredLang || 'id';
-    var reg = new RegExp('<span class=[\"\']lang-' + lang + '[\"\']>([\\s\\S]*?)<\\/span>', 'i');
+    var reg = new RegExp('<span class=["\']lang-' + lang + '["\']>([\\s\\S]*?)<\\/span>', 'i');
     var match = str.match(reg);
-    if (match && match[1]) {
-        return match[1].trim();
-    }
-    if (/<span class=[\"\']lang-/i.test(str)) {
-        return str.replace(/<\/?span[^>]*>/gi, '').trim();
-    }
-    return str;
+    var cleaned = match && match[1]
+        ? match[1]
+        : /<span class=["\']lang-/i.test(str)
+            ? str.replace(/<\/?>span[^>]*>/gi, '')
+            : str;
+    return sanitizeCmsHtml(cleaned);
 }
 
 function sanitizeCmsData(data) {

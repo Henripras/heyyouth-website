@@ -3,9 +3,12 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
+    "dev": "npx serve . -l 5001",
+    "build": "npm run build:css",
     "build:css": "tailwindcss -i ./src/input.css -o ./assets/Style/tailwind.css --minify && node scripts/clean-css.js",
     "watch:css": "tailwindcss -i ./src/input.css -o ./assets/Style/tailwind.css --watch",
     "test": "node --test",
+    "check": "npm run test && npm run check:security",
     "check:security": "node scripts/check-dependency-audit.js"
   },
   "repository": {
@@ -25,7 +28,7 @@
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.112.3",
     "cors": "^2.8.5",
-    "mongoose": "^8.3.1"
+    "mongoose": "^9.13.4"
   },
   "devDependencies": {
     "sharp": "^0.35.3",

@@ -1039,7 +1039,7 @@
     </div>
     <!-- END SEARCH & FILTER -->
     <div class="p-6 overflow-x-auto">
-                            <table class="w-full text-sm text-left animate-fade-in">
+                            <table class="w-full text-sm text-left">
                                 <thead class="bg-gray-50 border-b border-gray-200 text-heading">
                                     <tr>
                                         <th class="px-4 py-3 text-xs font-bold uppercase">Poster/Banner</th>
@@ -1483,7 +1483,7 @@
 
                         <div class="overflow-x-auto">
                             <table class="w-full text-sm text-left">
-                                <thead class="bg-gray-50/70 dark:bg-[#25252b] border-b border-gray-100 dark:border-[#3A3A44] text-gray-400 dark:text-gray-400 text-[11px] font-bold uppercase tracking-wider">
+                                <thead class="bg-gray-50/70 dark:bg-slate-800 border-b border-gray-200 dark:border-slate-800 text-gray-400 dark:text-gray-400 text-[11px] font-bold uppercase tracking-wider">
                                     <tr>
                                         <th class="px-5 py-3.5">No. Sertifikat</th>
                                         <th class="px-5 py-3.5">Nama Peserta</th>
@@ -1763,7 +1763,7 @@
             </div>
 
             <!-- Modal Body -->
-            <div class="p-6 space-y-5 text-xs sm:text-sm">
+            <div class="p-6 space-y-5">
 
                 <!-- 1. Configuration Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1963,7 +1963,7 @@
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span id="util-admin-name" class="font-bold text-sm text-heading truncate">Administrator</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60">
                                     Supabase Auth
                                 </span>
                             </div>
@@ -2004,7 +2004,7 @@
                     <div class="p-3.5 rounded-xl bg-red-50/70 dark:bg-red-950/20 border border-red-200/80 dark:border-red-900/40 flex items-center justify-between gap-3">
                         <div>
                             <p class="text-xs font-bold text-red-700 dark:text-red-300">Akhiri Sesi Workspace</p>
-                            <p class="text-[11px] text-red-600/80 dark:text-red-400/80">Gunakan Logout jika membuka CMS dari perangkat umum.</p>
+                            <p class="text-[11px] text-red-600/80 dark:text-red-400/80 mt-0.5">Gunakan Logout jika membuka CMS dari perangkat umum.</p>
                         </div>
                         <button type="button" onclick="logout()"
                             class="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors shadow-xs flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
@@ -2120,6 +2120,7 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="../assets/Javascript/sanitize-html.js"></script>
     <script src="../assets/Javascript/supabase-init.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.1/dist/browser-image-compression.js"></script>
     <script src="Dashboard.js"></script>
