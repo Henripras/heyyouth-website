@@ -10,8 +10,23 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+const certificateAllowedOrigins = (process.env.CERTIFICATE_ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
+app.use(cors({
+  origin: certificateAllowedOrigins.length > 0 ? certificateAllowedOrigins : false,
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(express.json());
+
+function requireCertificateApiToken(req, res, next) {
+  const apiToken = process.env.CERTIFICATE_API_TOKEN;
+  if (!apiToken || (req.headers.authorization || '') !== `Bearer ${apiToken}`) {
+    return res.status(401).json({ message: 'Unauthorized.' });
+  }
+  return next();
+}
 
 /* =============================================
    DATABASE CONNECTION & SCHEMA
@@ -72,7 +87,7 @@ async function seedMockData() {
    API ROUTES
    ============================================= */
 
-app.get('/api/certificates', async (req, res) => {
+app.get('/api/certificates', requireCertificateApiToken, async (req, res) => {
   const email = req.query.email;
   if (!email) {
     return res.status(400).json({ message: 'Email query parameter is required.' });
@@ -90,7 +105,7 @@ app.get('/api/certificates', async (req, res) => {
   }
 });
 
-app.post('/api/certificates', async (req, res) => {
+app.post('/api/certificates', requireCertificateApiToken, async (req, res) => {
   const { email, name, role, eventName, issueDate, certificateNumber } = req.body;
 
   if (!email || !name || !eventName || !issueDate || !certificateNumber) {

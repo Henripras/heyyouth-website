@@ -100,12 +100,6 @@ function initCertificateSearch() {
         };
       }
 
-      // Fetch all certificate emails for suggested matches fallback
-      const { data: allCerts } = await supabase.from('certificates').select('email');
-      var list = (allCerts || []).map(function(c) {
-        return { data: { email: c.email } };
-      });
-
       submitBtn.disabled = false;
       spinner.classList.add('hidden');
       btnText.textContent = localStorage.getItem('heyyouth_lang') === 'id' ? 'Cari Sertifikat' : 'Search Certificate';

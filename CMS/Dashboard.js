@@ -1173,16 +1173,18 @@
     async function deleteVolunteerRegistration(id) {
         if (!confirm('Apakah Anda yakin ingin menghapus data pendaftar ini?')) return;
 
+        var sb = window.supabaseClient || window.supabase;
+        if (sb) {
+            var deleteResult = await sb.from('volunteers').delete().eq('id', id);
+            if (deleteResult.error) {
+                showToast('Gagal menghapus data relawan dari database: ' + deleteResult.error.message, 'error');
+                return;
+            }
+        }
+
         var localList = getStoredVolunteerRegistrations();
         var filtered = localList.filter(function (x) { return x.id !== id; });
         saveStoredVolunteerRegistrations(filtered);
-
-        var sb = window.supabaseClient || window.supabase;
-        if (sb) {
-            try {
-                await sb.from('volunteers').delete().eq('id', id);
-            } catch (e) { }
-        }
 
         try {
             addActivityLog('HAPUS', 'Data Relawan', 'Menghapus pendaftaran relawan ID: ' + id);
@@ -1193,18 +1195,20 @@
     }
     window.deleteVolunteerRegistration = deleteVolunteerRegistration;
 
-    function clearAllVolunteerRegistrations() {
+    async function clearAllVolunteerRegistrations() {
         if (!confirm('PERINGATAN: Apakah Anda yakin ingin membersihkan SEMUA data pendaftar relawan? Tindakan ini tidak dapat dibatalkan.')) return;
-
-        localStorage.setItem('heyyouth_volunteers_cleared', 'true');
-        saveStoredVolunteerRegistrations([]);
 
         var sb = window.supabaseClient || window.supabase;
         if (sb) {
-            try {
-                sb.from('volunteers').delete().neq('id', '___dummy___').then(function () { });
-            } catch (e) { }
+            var deleteResult = await sb.from('volunteers').delete().neq('id', '___dummy___');
+            if (deleteResult.error) {
+                showToast('Gagal membersihkan data relawan: ' + deleteResult.error.message, 'error');
+                return;
+            }
         }
+
+        localStorage.setItem('heyyouth_volunteers_cleared', 'true');
+        saveStoredVolunteerRegistrations([]);
 
         try {
             addActivityLog('HAPUS', 'Data Relawan', 'Membersihkan semua data pendaftar relawan');
@@ -4091,7 +4095,8 @@
         if (!confirm('Hapus semua log aktivitas? Tindakan ini tidak dapat dibatalkan.')) return;
         try {
             if (window.supabase) {
-                await window.supabase.from('admin_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+                var deleteResult = await window.supabase.from('admin_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+                if (deleteResult.error) throw deleteResult.error;
             }
             localStorage.setItem(ACTIVITY_LOG_KEY, '[]');
             renderActivityLog();
@@ -6233,7 +6238,7 @@
         reader.readAsText(file);
     };
 
-    window.importCmsBackupJson = function () {
+    window.importCmsBackupJson = async function () {
         if (!pendingRestorePayload) {
             showToast('Pilih file backup JSON yang valid terlebih dahulu.', 'error');
             return;
@@ -6274,6 +6279,10 @@
 
             if (typeof renderAllLists === 'function') renderAllLists();
             refreshBackupStatsUI();
+
+            if (typeof window.saveFirebaseData === 'function' && restoreData.heyyouth_cms) {
+                await window.saveFirebaseData(restoreData.heyyouth_cms);
+            }
 
             try {
                 var backupTime = pendingRestorePayload.meta.exported_at || '-';
@@ -6347,13 +6356,18 @@
     }
 
     // Check active session using Supabase to protect dashboard
-    supabase.auth.getSession().then(function (result) {
+    supabase.auth.getSession().then(async function (result) {
         if (result.data && result.data.session) {
-            // Simpan email admin ke variabel global untuk digunakan logging
-            if (result.data.session.user) {
-                window._currentAdminEmail = result.data.session.user.email || 'Admin';
-                localStorage.setItem('hey_youth_last_login_email', window._currentAdminEmail);
+            var userResult = await supabase.auth.getUser();
+            var user = userResult.data && userResult.data.user;
+            var role = user && user.app_metadata && user.app_metadata.role;
+            if (!user || role !== 'admin') {
+                await supabase.auth.signOut();
+                window.location.href = 'Login.html';
+                return;
             }
+            window._currentAdminEmail = user.email || 'Admin';
+            localStorage.setItem('hey_youth_last_login_email', window._currentAdminEmail);
             updateAdminProfileDisplay(result.data.session);
             initDashboard();
         } else {
@@ -6363,11 +6377,19 @@
 
     // Session guard jika token berakhir atau sign-out dari tab lain
     if (supabase.auth && typeof supabase.auth.onAuthStateChange === 'function') {
-        supabase.auth.onAuthStateChange(function (event, session) {
+        supabase.auth.onAuthStateChange(async function (event, session) {
             if (event === 'SIGNED_OUT' || !session) {
                 safeSetText('util-session-status', 'Kedaluwarsa');
                 window.location.href = 'Login.html';
             } else {
+                var userResult = await supabase.auth.getUser();
+                var user = userResult.data && userResult.data.user;
+                var role = user && user.app_metadata && user.app_metadata.role;
+                if (!user || role !== 'admin') {
+                    await supabase.auth.signOut();
+                    window.location.href = 'Login.html';
+                    return;
+                }
                 updateAdminProfileDisplay(session);
             }
         });

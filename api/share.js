@@ -115,8 +115,18 @@ module.exports = async (req, res) => {
   }
 
   // Parse query params safely
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'heyyouth.org';
-  const proto = req.headers['x-forwarded-proto'] || 'https';
+  const allowedHosts = (process.env.ALLOWED_HOSTS || 'heyyouth.org,www.heyyouth.org')
+    .split(',')
+    .map(host => host.trim().toLowerCase())
+    .filter(Boolean);
+  const forwardedHost = (req.headers['x-forwarded-host'] || req.headers.host || 'heyyouth.org')
+    .toString()
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const host = allowedHosts.includes(forwardedHost) ? forwardedHost : 'heyyouth.org';
+  const forwardedProto = (req.headers['x-forwarded-proto'] || 'https').toString().split(',')[0].trim();
+  const proto = forwardedProto === 'http' ? 'http' : 'https';
   const baseUrl = `${proto}://${host}`;
 
   const urlObj = new URL(req.url, baseUrl);
@@ -166,7 +176,7 @@ module.exports = async (req, res) => {
   // Normalize image URL to absolute HTTPS
   let img = item.image || item.image_cover || 'assets/img/Donation.webp';
   if (img.startsWith('/')) img = img.slice(1);
-  const fullImageUrl = img.startsWith('http') ? img : `${baseUrl}/${img}`;
+  const fullImageUrl = /^https?:\/\//i.test(img) ? img : `${baseUrl}/${img.replace(/^\/+/, '')}`;
 
   const canonicalUrl = type === 'story'
     ? targetRedirectUrl
@@ -185,11 +195,11 @@ module.exports = async (req, res) => {
   <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Hey Youth! Indonesia">
-  <meta property="og:url" content="${canonicalUrl}">
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
   <meta property="og:title" content="${cleanTitle}">
   <meta property="og:description" content="${cleanDesc}">
-  <meta property="og:image" content="${fullImageUrl}">
-  <meta property="og:image:secure_url" content="${fullImageUrl}">
+  <meta property="og:image" content="${escapeHtml(fullImageUrl)}">
+  <meta property="og:image:secure_url" content="${escapeHtml(fullImageUrl)}">
   <meta property="og:image:alt" content="${cleanTitle}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -199,15 +209,15 @@ module.exports = async (req, res) => {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@heyyouth_id">
   <meta name="twitter:creator" content="@heyyouth_id">
-  <meta name="twitter:url" content="${canonicalUrl}">
+  <meta name="twitter:url" content="${escapeHtml(canonicalUrl)}">
   <meta name="twitter:title" content="${cleanTitle}">
   <meta name="twitter:description" content="${cleanDesc}">
-  <meta name="twitter:image" content="${fullImageUrl}">
+  <meta name="twitter:image" content="${escapeHtml(fullImageUrl)}">
 
   <!-- Canonical and Fallback Redirect for Browsers -->
-  <link rel="canonical" href="${targetRedirectUrl}">
+  <link rel="canonical" href="${escapeHtml(targetRedirectUrl)}">
   <meta http-equiv="refresh" content="0;url=${targetRedirectUrl}">
-  <script>window.location.replace("${targetRedirectUrl}");</script>
+  <script>window.location.replace(${JSON.stringify(targetRedirectUrl)});</script>
   
   <style>
     body { font-family: sans-serif; background: #0f172a; color: #fff; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }

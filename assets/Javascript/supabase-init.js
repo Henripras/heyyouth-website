@@ -521,8 +521,8 @@ window.saveFirebaseData = async function(data) {
             link: e.link || ''
         }));
 
-        // Perform updates sequentially
-        await Promise.all([
+        // Inspect every database operation so restore does not report success on silent RLS failures.
+        const deleteResults = await Promise.all([
             supabaseClient.from('testimonials').delete().neq('id', 0),
             supabaseClient.from('faqs').delete().neq('id', 0),
             supabaseClient.from('locations').delete().neq('id', 0),
@@ -532,8 +532,11 @@ window.saveFirebaseData = async function(data) {
             supabaseClient.from('podcasts').delete().neq('id', 0),
             supabaseClient.from('events').delete().neq('id', 0)
         ]);
+        for (const result of deleteResults) {
+            if (result.error) throw result.error;
+        }
 
-        await Promise.all([
+        const insertResults = await Promise.all([
             supabaseClient.from('testimonials').insert(testimonialList),
             supabaseClient.from('faqs').insert(faqList),
             supabaseClient.from('locations').insert(locationList),
@@ -545,6 +548,9 @@ window.saveFirebaseData = async function(data) {
             supabaseClient.from('donation_settings').upsert(donationObj),
             supabaseClient.from('about_settings').upsert(aboutObj)
         ]);
+        for (const result of insertResults) {
+            if (result.error) throw result.error;
+        }
 
         if (data.fieldStories && Array.isArray(data.fieldStories)) {
             try {

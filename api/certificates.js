@@ -2,10 +2,15 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 
 // Initialize CORS middleware
+const allowedOrigins = (process.env.CERTIFICATE_ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
+
 const corsMiddleware = cors({
-  origin: '*',
+  origin: allowedOrigins.length > 0 ? allowedOrigins : false,
   methods: ['GET', 'POST', 'OPTIONS'],
-  allowedHeaders: ['Content-Type'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 });
 
 // Helper function to run middleware
@@ -55,6 +60,12 @@ module.exports = async (req, res) => {
   // Handle Options preflight request
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
+  }
+
+  const apiToken = process.env.CERTIFICATE_API_TOKEN;
+  const authorization = req.headers.authorization || '';
+  if (!apiToken || authorization !== `Bearer ${apiToken}`) {
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   // Connect to Database

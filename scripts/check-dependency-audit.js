@@ -31,8 +31,12 @@ function evaluateAudit(report, policy) {
 function run() {
   const projectRoot = path.resolve(__dirname, '..');
   const policy = DEPENDENCY_POLICY;
-  const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const result = spawnSync(npmCommand, ['audit', '--json'], {
+  const npmCliPath = process.env.npm_execpath;
+  const npmCommand = npmCliPath ? process.execPath : (process.platform === 'win32' ? 'npm.cmd' : 'npm');
+  const npmArgs = npmCliPath
+    ? [npmCliPath, 'audit', '--json']
+    : ['audit', '--json'];
+  const result = spawnSync(npmCommand, npmArgs, {
     cwd: projectRoot,
     encoding: 'utf8',
     maxBuffer: 10 * 1024 * 1024

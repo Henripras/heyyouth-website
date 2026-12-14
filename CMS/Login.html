@@ -362,12 +362,20 @@
                     email: email,
                     password: password
                 })
-                .then(function (response) {
+                .then(async function (response) {
                     setLoading(false);
                     if (response.error) {
                         showError('Email atau password salah. Periksa kembali kredensial Anda.');
                         console.error("Login error:", response.error.message);
                     } else {
+                        var userResult = await supabase.auth.getUser();
+                        var user = userResult.data && userResult.data.user;
+                        var role = user && user.app_metadata && user.app_metadata.role;
+                        if (!user || role !== 'admin') {
+                            await supabase.auth.signOut();
+                            showError('Akun ini tidak memiliki akses administrator.');
+                            return;
+                        }
                         // ===== ACTIVITY LOG: Catat event LOGIN =====
                         try {
                             var adminEmail = (response.data && response.data.user) ? response.data.user.email : 'Admin';
