@@ -58,21 +58,45 @@ Deno.serve(async (req) => {
       .filter(Boolean)
       .join('\n');
 
-    const fonnteToken = Deno.env.get('FONNTE_TOKEN');
-    let mode = 'dry_run';
-    let providerResponse: unknown = null;
+    const fonnteToken = Deno.env.get('FONNTE_TEST_TOKEN');
+    const testPhone = Deno.env.get('WA_TEST_PHONE')?.trim();
+    const live = Deno.env.get('WA_INSTANT_LIVE') === 'true';
 
-    if (fonnteToken) {
-      // Kalau FONNTE_TOKEN sudah diisi di Supabase Secrets, kirim WA beneran
-      providerResponse = await sendViaFonnte(phone, message, fonnteToken);
+    let mode = 'dry_run';
+    const providerResponse: unknown = null;
+
+    if (live) {
+      // Mode produksi
+      const liveToken = Deno.env.get('FONNTE_TOKEN');
+
+      if (!liveToken) {
+        throw new Error('Token produksi belum tersedia');
+      }
+
+      if (typeof phone !== 'string' || !/^[1-9]\d{9,14}$/.test(phone)) {
+        throw new Error('Nomor WhatsApp tidak valid');
+      }
+
+      await sendViaFonnte(phone, message, liveToken);
       mode = 'fonnte';
+
+    } else if (
+      fonnteToken &&
+      testPhone &&
+      /^628\d{7,12}$/.test(testPhone) &&
+      phone === testPhone
+    ) {
+      // Mode testing khusus nomor yang diizinkan
+      await sendViaFonnte(testPhone, message, fonnteToken);
+      mode = 'fonnte';
+
     } else {
-      // Kalau belum punya token Fonnte, catat di log server dulu (mode simulasi)
-      console.log('[DRY RUN WA]', { phone, message });
+      // Mode simulasi
+      console.log('[DRY RUN WA] Pengiriman disimulasikan');
     }
 
     // Catat waktu pengiriman konfirmasi instan ke tabel teacher_wa_reminders
-    if (reminder_id) {
+    if (reminder_id && mode === 'fonnte') {
       const supabaseAdmin = createClient(
         Deno.env.get('SUPABASE_URL') ?? '',
         Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''

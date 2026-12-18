@@ -92,15 +92,42 @@ Deno.serve(async (req) => {
     if (!url || !serviceKey) throw new Error('database_configuration_missing');
 
     const live = Deno.env.get('TEACHER_REMINDERS_LIVE') === 'true';
-    const token = Deno.env.get('FONNTE_TOKEN');
-    if (live && !token) throw new Error('fonnte_token_missing');
+    const testing = Deno.env.get('TEACHER_REMINDERS_TEST') === 'true';
+
+    const testPhone = Deno.env.get('WA_TEST_PHONE')?.trim();
+
+    const token = testing
+      ? Deno.env.get('FONNTE_TEST_TOKEN')
+      : Deno.env.get('FONNTE_TOKEN');
+
+    if (live && testing) {
+      throw new Error('conflicting_reminder_modes');
+    }
+
+    if (testing && (!testPhone || !/^628\d{7,12}$/.test(testPhone))) {
+      throw new Error('invalid_test_phone');
+    }
+
+    if ((live || testing) && !token) {
+      throw new Error('fonnte_token_missing');
+    }
 
     const db = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data, count, error } = await db.from('teacher_wa_reminders_due')
-      .select('*', { count: 'exact' })
-      .order('start_at').order('class_id').order('phone')
+    let query = db.from('teacher_wa_reminders_due')
+      .select('*', { count: 'exact' });
+
+    if (testing && testPhone) {
+      query = query
+        .eq('phone', testPhone)
+        .in('class_id', [-91001, -91002]);
+    }
+
+    const { data, count, error } = await query
+      .order('start_at')
+      .order('class_id')
+      .order('phone')
       .limit(100)
       .returns<Reminder[]>();
 
@@ -110,9 +137,19 @@ Deno.serve(async (req) => {
     }
 
     const due = count ?? data.length;
-    if (!live || !token) return Response.json({ mode: 'dry_run', due });
 
-    const summary = { mode: 'live', due, accepted: 0, skipped: 0, failed: 0, remaining: due - data.length };
+    if ((!live && !testing) || !token) {
+      return Response.json({ mode: 'dry_run', due });
+    }
+
+    const summary = {
+      mode: testing ? 'testing' : 'live',
+      due,
+      accepted: 0,
+      skipped: 0,
+      failed: 0,
+      remaining: due - data.length,
+    };
     for (let offset = 0; offset < data.length; offset += 10) {
       await Promise.all(data.slice(offset, offset + 10).map(async (reminder) => {
         try {
