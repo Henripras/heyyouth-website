@@ -447,7 +447,10 @@
                 '• Institusi: ' + payload.institution + '\n\n' +
                 'Mohon informasi untuk tahapan selanjutnya. Terima kasih!'
             );
-            waBtn.href = 'https://wa.me/6281234567890?text=' + msg;
+            var waNumber = (window.HeyYouthSiteSettings && typeof window.HeyYouthSiteSettings.getOfficialWhatsappNumber === 'function')
+                ? window.HeyYouthSiteSettings.getOfficialWhatsappNumber('6281234567890')
+                : '6281234567890';
+            waBtn.href = 'https://wa.me/' + waNumber + '?text=' + msg;
         }
 
         modal.classList.remove('hidden');
