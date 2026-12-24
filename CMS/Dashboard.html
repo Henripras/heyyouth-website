@@ -643,6 +643,14 @@
                 <span>Log Aktivitas</span>
                 <span id="count-activity-log" class="ml-auto bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400 text-xs px-2 py-0.5 rounded-full font-semibold">0</span>
             </button>
+
+            <!-- [v3.2 - Relawan] Sidebar menu Pengaturan Situs -->
+            <button onclick="switchTab('site-settings')" data-tab="site-settings"
+                class="sidebar-link w-full text-left px-3.5 py-2 rounded-xl text-xs flex items-center gap-3 transition-all text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white cursor-pointer">
+                <i class="fas fa-sliders-h w-5 text-center text-xs"></i>
+                <span>Pengaturan Situs</span>
+            </button>
+            <!-- [/v3.2 - Relawan] -->
         </nav>
         <div class="p-4 border-t border-gray-100 dark:border-[#3A3A44] space-y-1.5">
             <a href="../"
@@ -1700,6 +1708,112 @@
                 </div>
             </div>
 
+            <!-- [v3.2 - Relawan] View Pengaturan Situs Global -->
+            <div id="view-site-settings" class="hidden space-y-6">
+                <div class="bg-white dark:bg-[#1A1A1E] border border-gray-200/80 dark:border-[#3A3A44] rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100 dark:border-[#3A3A44] flex flex-wrap items-center justify-between gap-3 bg-gray-50/70 dark:bg-white/5">
+                        <div>
+                            <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <i class="fas fa-sliders-h text-[#00A3FF]"></i>
+                                <span>Pengaturan Situs Global</span>
+                            </h2>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                Atur banner pengumuman atas, nomor WhatsApp resmi, dan mode pemeliharaan halaman publik.
+                            </p>
+                        </div>
+                        <div class="text-xs text-gray-500 dark:text-gray-400">
+                            Terakhir diperbarui: <span id="ss-updated-at" class="font-semibold text-gray-700 dark:text-gray-200">-</span>
+                        </div>
+                    </div>
+
+                    <form id="site-settings-form" class="p-6 space-y-6">
+                        <!-- Section: Banner Pengumuman -->
+                        <div class="p-4 rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-gray-50/50 dark:bg-white/[0.02] space-y-4">
+                            <div class="flex items-center justify-between gap-4">
+                                <div>
+                                    <h3 class="text-sm font-bold text-gray-900 dark:text-white">Banner Pengumuman Global</h3>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">Tampilkan bar pengumuman di atas navbar pada semua halaman publik.</p>
+                                </div>
+                                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                    <input type="checkbox" id="ss-announcement-enabled" class="w-4 h-4 accent-[#00A3FF] rounded cursor-pointer">
+                                    <span class="text-xs font-semibold text-gray-700 dark:text-gray-200">Aktifkan Banner</span>
+                                </label>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="ss-announcement-text-id" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+                                        Teks Pengumuman (Bahasa Indonesia)
+                                    </label>
+                                    <textarea id="ss-announcement-text-id" rows="2" placeholder="Contoh: Pendaftaran Relawan Batch 2026 telah dibuka!"
+                                        class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-white dark:bg-[#141418] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/40"></textarea>
+                                </div>
+                                <div>
+                                    <label for="ss-announcement-text-en" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+                                        Teks Pengumuman (English)
+                                    </label>
+                                    <textarea id="ss-announcement-text-en" rows="2" placeholder="Example: Volunteer Batch 2026 registration is now open!"
+                                        class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-white dark:bg-[#141418] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/40"></textarea>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="ss-announcement-link" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+                                    Tautan Pengumuman (Opsional)
+                                </label>
+                                <input type="text" id="ss-announcement-link" placeholder="https://... atau /pages/register.html"
+                                    class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-white dark:bg-[#141418] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/40">
+                                <p class="text-[11px] text-gray-400 mt-1">Kosongkan jika banner hanya berupa teks tanpa tautan.</p>
+                            </div>
+                        </div>
+
+                        <!-- Section: WhatsApp Resmi -->
+                        <div class="p-4 rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-gray-50/50 dark:bg-white/[0.02] space-y-2">
+                            <label for="ss-official-whatsapp" class="block text-sm font-bold text-gray-900 dark:text-white">
+                                Nomor WhatsApp Resmi Admin
+                            </label>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                Nomor akan otomatis dinormalisasi (awalan 0 diubah menjadi 62) untuk tautan WhatsApp publik.
+                            </p>
+                            <input type="text" id="ss-official-whatsapp" placeholder="Contoh: 081234567890 atau 6281234567890"
+                                class="w-full md:max-w-md px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-white dark:bg-[#141418] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/40">
+                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                Preview tautan: <span id="ss-whatsapp-preview" class="font-mono text-[#00A3FF]">-</span>
+                            </p>
+                        </div>
+
+                        <!-- Section: Maintenance Mode -->
+                        <div class="p-4 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20 flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-amber-900 dark:text-amber-300 flex items-center gap-2">
+                                    <i class="fas fa-tools"></i>
+                                    <span>Mode Pemeliharaan (Maintenance Mode)</span>
+                                </h3>
+                                <p class="text-xs text-amber-800/80 dark:text-amber-200/70 mt-0.5">
+                                    Jika aktif, seluruh halaman publik menampilkan layar pemeliharaan. Halaman <code>/CMS/*</code> tetap dapat diakses admin.
+                                </p>
+                            </div>
+                            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="ss-maintenance-mode" class="w-4 h-4 accent-amber-600 rounded cursor-pointer">
+                                <span class="text-xs font-bold text-amber-900 dark:text-amber-200">Aktifkan Maintenance</span>
+                            </label>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-3 pt-2">
+                            <button type="button" onclick="window.loadSiteSettings && window.loadSiteSettings()"
+                                class="px-4 py-2.5 rounded-xl text-xs font-semibold border border-gray-200 dark:border-[#3A3A44] text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors cursor-pointer">
+                                <i class="fas fa-sync-alt mr-1.5"></i> Muat Ulang
+                            </button>
+                            <button type="submit" id="ss-save-btn"
+                                class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#00A3FF] hover:bg-[#008CE0] text-white shadow-sm transition-colors cursor-pointer">
+                                <i class="fas fa-save mr-1.5"></i> Simpan Pengaturan Situs
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <!-- [/v3.2 - Relawan] -->
+
         </div>
 
     </main>
@@ -2131,6 +2245,8 @@
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
     <script src="batch-certificate.js"></script>
+    <!-- [v3.2 - Relawan] Modular script Pengaturan Situs & Webhook -->
+    <script src="js/webhook-settings.js"></script>
 </body>
 
 </html>

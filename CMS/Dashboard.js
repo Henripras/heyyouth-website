@@ -753,6 +753,8 @@
         if (viewCertificates) viewCertificates.classList.add('hidden');
         var viewRegistrasi = document.getElementById('view-registrasi');
         if (viewRegistrasi) viewRegistrasi.classList.add('hidden');
+        var viewSiteSettings = document.getElementById('view-site-settings');
+        if (viewSiteSettings) viewSiteSettings.classList.add('hidden');
 
         if (tab === 'homepage') {
             document.getElementById('view-homepage').classList.remove('hidden');
@@ -799,6 +801,11 @@
             document.getElementById('page-title').textContent = 'Log Aktivitas';
             document.getElementById('page-desc').textContent = 'Riwayat seluruh aktivitas admin: login, tambah, edit, dan hapus data';
             renderActivityLog();
+        } else if (tab === 'site-settings') {
+            if (viewSiteSettings) viewSiteSettings.classList.remove('hidden');
+            document.getElementById('page-title').textContent = 'Pengaturan Situs';
+            document.getElementById('page-desc').textContent = 'Kelola banner pengumuman global, nomor WhatsApp resmi, dan mode pemeliharaan';
+            if (typeof window.loadSiteSettings === 'function') window.loadSiteSettings();
         }
 
         // Sembunyikan view-activity-log dan view-registrasi kecuali tab-nya aktif
