@@ -807,6 +807,9 @@
         if (viewRegistrasi && tab !== 'registrasi') viewRegistrasi.classList.add('hidden');
 
         renderAllLists();
+        // [v3.2 - ARIEF] Lazy hooks: analytics di beranda, moderasi komentar di About.
+        if (tab === 'about' && window.loadAndRenderStoryComments) window.loadAndRenderStoryComments('all');
+        if (tab === 'homepage' && window.renderDashboardAnalytics) window.renderDashboardAnalytics(window.__analyticsDaysRange || 7);
         closeSidebar();
     }
     window.switchTab = switchTab;

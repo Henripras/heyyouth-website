@@ -584,6 +584,7 @@
                 <i class="fas fa-info-circle w-5 text-center text-xs text-emerald-500"></i>
                 <span>About Us & Tim</span>
                 <span id="count-about" class="ml-auto bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300 text-xs px-2 py-0.5 rounded-full font-semibold">0</span>
+                <span id="count-story-comments-pending" class="hidden bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs px-2 py-0.5 rounded-full font-semibold">0</span>
             </button>
 
             <!-- 4. Sertifikat -->
@@ -791,8 +792,46 @@
                         </p>
                     </div>
                 </div>
-                
 
+                <!-- [v3.2 - ARIEF] Dashboard Analytics -->
+                <div class="grid lg:grid-cols-2 gap-4">
+                    <div class="bg-white dark:bg-[#1A1A1E] border border-gray-200/80 dark:border-[#3A3A44] rounded-2xl p-5 shadow-2xs">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-heading flex items-center gap-2">
+                                    <i class="fas fa-chart-line text-[#00A3FF] text-xs"></i> Tren Pendaftaran
+                                </h3>
+                                <p class="text-[11px] text-gray-400 mt-1">Total <span id="analytics-range-label" class="font-semibold text-heading">7 Hari</span>: <span id="analytics-total-registrations" class="font-semibold text-heading">0</span> pendaftaran</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" id="analytics-range-7" onclick="setAnalyticsRange(7, this)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#00A3FF] text-white transition-colors cursor-pointer">7 Hari</button>
+                                <button type="button" id="analytics-range-30" onclick="setAnalyticsRange(30, this)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300 transition-colors cursor-pointer">30 Hari</button>
+                            </div>
+                        </div>
+                        <div id="chart-registration-trends-wrap" class="relative h-64">
+                            <canvas id="chart-registration-trends"></canvas>
+                        </div>
+                        <div id="chart-registration-trends-empty" class="hidden h-64 items-center justify-center text-center text-sm text-gray-400">
+                            <span>Belum ada data pendaftaran pada rentang ini.</span>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-[#1A1A1E] border border-gray-200/80 dark:border-[#3A3A44] rounded-2xl p-5 shadow-2xs">
+                        <h3 class="text-sm font-bold text-heading flex items-center gap-2 mb-4">
+                            <i class="fas fa-chart-pie text-[#00A3FF] text-xs"></i> Divisi Relawan
+                        </h3>
+                        <div id="chart-volunteer-divisions-wrap" class="relative h-48">
+                            <canvas id="chart-volunteer-divisions"></canvas>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                <span id="volunteer-division-total" class="text-xl font-black text-heading">0</span>
+                                <span class="text-[10px] font-semibold text-gray-400">Relawan</span>
+                            </div>
+                        </div>
+                        <div id="chart-volunteer-divisions-empty" class="hidden h-48 items-center justify-center text-center text-sm text-gray-400">
+                            <span>Belum ada data pendaftaran pada rentang ini.</span>
+                        </div>
+                        <div id="volunteer-division-legend" class="mt-4 space-y-1.5"></div>
+                    </div>
+                </div>
 
                 <div>
                     <div class="flex items-center justify-between mb-4">
@@ -959,6 +998,42 @@
                         </button>
                     </div>
                     <div id="list-field-stories" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+                </div>
+                <hr class="border-gray-200">
+                <!-- [v3.2 - ARIEF] Moderasi Komentar -->
+                <div id="list-story-comments-wrapper">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center text-amber-600 text-sm">
+                                <i class="fas fa-comments"></i>
+                            </div>
+                            <h2 class="text-lg font-bold text-heading">Moderasi Komentar Field Stories</h2>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 mb-4">
+                        <button type="button" id="story-filter-btn-all" onclick="setStoryCommentFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#00A3FF] text-white transition-colors cursor-pointer">Semua <span id="story-comments-count-all" class="ml-1">0</span></button>
+                        <button type="button" id="story-filter-btn-pending" onclick="setStoryCommentFilter('pending')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300 transition-colors cursor-pointer">Menunggu <span id="story-comments-count-pending" class="ml-1">0</span></button>
+                        <button type="button" id="story-filter-btn-approved" onclick="setStoryCommentFilter('approved')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300 transition-colors cursor-pointer">Disetujui <span id="story-comments-count-approved" class="ml-1">0</span></button>
+                        <input type="text" placeholder="Cari nama pengirim atau cerita…" oninput="filterStoryCommentsBySearch(this.value)" class="ml-auto px-3.5 py-2 rounded-lg border border-gray-200 dark:border-[#3A3A44] bg-white dark:bg-[#1A1A1E] text-sm text-heading focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/30">
+                    </div>
+                    <div class="bg-white dark:bg-[#1A1A1E] border border-gray-200/80 dark:border-[#3A3A44] rounded-2xl shadow-2xs overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm min-w-[620px]">
+                                <thead class="bg-gray-50 border-b border-gray-200">
+                                    <tr>
+                                        <th class="text-left px-4 py-3 font-semibold text-heading whitespace-nowrap">Cerita Terkait</th>
+                                        <th class="text-left px-4 py-3 font-semibold text-heading whitespace-nowrap">Nama Pengirim</th>
+                                        <th class="text-left px-4 py-3 font-semibold text-heading whitespace-nowrap">Isi Komentar</th>
+                                        <th class="text-left px-4 py-3 font-semibold text-heading whitespace-nowrap">Tanggal</th>
+                                        <th class="text-left px-4 py-3 font-semibold text-heading whitespace-nowrap">Status</th>
+                                        <th class="text-right px-4 py-3 font-semibold text-heading whitespace-nowrap">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="story-comments-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -2124,6 +2199,9 @@
     <script src="../assets/Javascript/supabase-init.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.1/dist/browser-image-compression.js"></script>
     <script src="Dashboard.js"></script>
+    <!-- [v3.2 - ARIEF] Dashboard Analytics & Moderasi Komentar -->
+    <script src="js/analytics.js"></script>
+    <script src="js/story-moderation.js"></script>
 
     <!-- SheetJS, JSZip, jsPDF, FileSaver for Batch Certificate Generator (Fitur 4) -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
