@@ -7,10 +7,6 @@
 
   var navbarTemplate = `
   <nav id="navbar" class="fixed w-full z-[500] transition-all duration-300 bg-white/70 backdrop-blur-lg border-b border-white/20 shadow-sm dark-glass">
-    <div class="w-full bg-primary text-white text-xs py-1.5 px-4 text-center hidden md:block">
-      <span class="lang-id">Pengumuman: Pendaftaran Relawan Batch 2026 Segera Dibuka! Persiapkan dirimu! 🚀</span>
-      <span class="lang-en">Announcement: Volunteer Batch 2026 Registration Opens Soon! Get ready! 🚀</span>
-    </div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between items-center h-20">
         <a href="index.html" class="flex-shrink-0 flex items-center gap-2 group">
@@ -651,6 +647,216 @@ window.closeSpotifyPlayer = function() {
         document.addEventListener('DOMContentLoaded', renderCommandPalette);
     } else {
         renderCommandPalette();
+    }
+
+    // =========================================================================
+    // [v3.2 - Relawan] Global Site Settings: Announcement Bar, Maintenance, WA
+    // =========================================================================
+    var SITE_SETTINGS_CACHE_KEY = 'hey_youth_site_settings';
+    var ANNOUNCEMENT_DISMISS_KEY = 'hey_youth_announcement_dismissed';
+    var DEFAULT_OFFICIAL_WA = '6281283626296';
+
+    function normalizeWhatsappNumber(raw) {
+        if (!raw) return '';
+        var digits = String(raw).replace(/[^0-9]/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('0')) {
+            digits = '62' + digits.slice(1);
+        }
+        return digits;
+    }
+
+    function getCachedSiteSettings() {
+        try {
+            var raw = localStorage.getItem(SITE_SETTINGS_CACHE_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function getOfficialWhatsappNumber(fallback) {
+        var cached = getCachedSiteSettings();
+        var normalized = normalizeWhatsappNumber(cached && cached.official_whatsapp);
+        return normalized || fallback || DEFAULT_OFFICIAL_WA;
+    }
+
+    function applyOfficialWhatsapp(settings) {
+        var normalized = normalizeWhatsappNumber(settings && settings.official_whatsapp);
+        var waNumber = normalized || DEFAULT_OFFICIAL_WA;
+        var waItem = DEFAULT_COMMAND_ITEMS.find(function (item) { return item.id === 'act-wa'; });
+        if (waItem) {
+            waItem.url = 'https://wa.me/' + waNumber + '?text=Halo%20Admin%20Hey%20Youth%2C%20saya%20ingin%20bertanya%20informasi...';
+        }
+    }
+
+    function applyAnnouncementBar(settings) {
+        var existing = document.getElementById('announcement-bar');
+        var isDismissed = false;
+        try {
+            isDismissed = sessionStorage.getItem(ANNOUNCEMENT_DISMISS_KEY) === '1';
+        } catch (e) {}
+
+        if (!settings || settings.announcement_enabled !== true || isDismissed) {
+            if (existing) existing.remove();
+            return;
+        }
+
+        var textId = (settings.announcement_text_id || '').trim();
+        var textEn = (settings.announcement_text_en || '').trim();
+        if (!textId && !textEn) {
+            if (existing) existing.remove();
+            return;
+        }
+
+        var navbarEl = document.getElementById('navbar');
+        var headerEl = document.querySelector('header');
+        if (!navbarEl && !headerEl) return;
+
+        if (!existing) {
+            existing = document.createElement('aside');
+            existing.id = 'announcement-bar';
+            existing.className = 'w-full bg-primary text-white text-xs text-center';
+            existing.style.cssText = 'position:relative;width:100%;padding:8px 40px;display:flex;align-items:center;justify-content:center;text-align:center;z-index:501;';
+            if (navbarEl) {
+                navbarEl.insertBefore(existing, navbarEl.firstChild);
+            } else {
+                headerEl.parentNode.insertBefore(existing, headerEl);
+            }
+        }
+
+        existing.innerHTML = '';
+
+        var contentWrap = document.createElement('div');
+        contentWrap.className = 'flex items-center justify-center gap-2 flex-wrap';
+
+        var spanId = document.createElement('span');
+        spanId.className = 'lang-id';
+        spanId.textContent = textId || textEn;
+
+        var spanEn = document.createElement('span');
+        spanEn.className = 'lang-en';
+        spanEn.textContent = textEn || textId;
+
+        var linkUrl = (settings.announcement_link || '').trim();
+        if (linkUrl && /^(https?:\/\/|\/)/i.test(linkUrl)) {
+            var anchor = document.createElement('a');
+            anchor.href = linkUrl;
+            anchor.className = 'underline hover:opacity-90 font-medium inline-flex items-center gap-1';
+            if (/^https?:\/\//i.test(linkUrl)) {
+                anchor.target = '_blank';
+                anchor.rel = 'noopener noreferrer';
+            }
+            anchor.appendChild(spanId);
+            anchor.appendChild(spanEn);
+            contentWrap.appendChild(anchor);
+        } else {
+            contentWrap.appendChild(spanId);
+            contentWrap.appendChild(spanEn);
+        }
+
+        var closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.setAttribute('aria-label', 'Tutup pengumuman');
+        closeBtn.style.cssText = 'position:absolute;right:12px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:rgba(255,255,255,0.85);padding:4px;cursor:pointer;line-height:1;';
+        closeBtn.innerHTML = '<i class="fas fa-times text-xs"></i>';
+        closeBtn.addEventListener('click', function () {
+            try {
+                sessionStorage.setItem(ANNOUNCEMENT_DISMISS_KEY, '1');
+            } catch (e) {}
+            existing.remove();
+        });
+
+        existing.appendChild(contentWrap);
+        existing.appendChild(closeBtn);
+    }
+
+    function applyMaintenanceMode(settings) {
+        var isCmsRoute = window.location.pathname.toLowerCase().indexOf('/cms/') !== -1;
+        var existing = document.getElementById('maintenance-overlay');
+
+        if (isCmsRoute || !settings || settings.maintenance_mode !== true) {
+            if (existing) {
+                existing.remove();
+                document.body.style.overflow = '';
+            }
+            return;
+        }
+
+        if (!existing) {
+            var isDark = document.documentElement.classList.contains('dark');
+            existing = document.createElement('div');
+            existing.id = 'maintenance-overlay';
+            existing.style.cssText =
+                'position:fixed;inset:0;z-index:999998;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;' +
+                'background-color:' + (isDark ? '#0f172a' : '#ffffff') + ';' +
+                'color:' + (isDark ? '#f8fafc' : '#111827') + ';';
+            existing.innerHTML =
+                '<div style="max-width:420px;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;">' +
+                    '<div style="width:64px;height:64px;border-radius:16px;background-color:' + (isDark ? 'rgba(245,158,11,0.18)' : '#fef3c7') + ';color:' + (isDark ? '#fbbf24' : '#d97706') + ';display:flex;align-items:center;justify-content:center;font-size:24px;">' +
+                        '<i class="fas fa-tools"></i>' +
+                    '</div>' +
+                    '<h1 style="font-size:1.5rem;font-weight:700;line-height:1.3;margin:0;">' +
+                        '<span class="lang-id">Situs Sedang Dalam Pemeliharaan</span>' +
+                        '<span class="lang-en">Site Under Maintenance</span>' +
+                    '</h1>' +
+                    '<p style="font-size:0.9rem;line-height:1.6;margin:0;color:' + (isDark ? '#cbd5e1' : '#4b5563') + ';">' +
+                        '<span class="lang-id">Kami sedang melakukan peningkatan sistem agar pengalamanmu lebih baik. Silakan kembali beberapa saat lagi.</span>' +
+                        '<span class="lang-en">We are currently performing scheduled improvements. Please check back shortly.</span>' +
+                    '</p>' +
+                '</div>';
+            document.body.appendChild(existing);
+        }
+        document.body.style.overflow = 'hidden';
+    }
+
+    function applySiteSettings(settings) {
+        if (!settings) return;
+        applyAnnouncementBar(settings);
+        applyMaintenanceMode(settings);
+        applyOfficialWhatsapp(settings);
+    }
+
+    async function initSiteSettings() {
+        var cached = getCachedSiteSettings();
+        if (cached) {
+            applySiteSettings(cached);
+        }
+
+        var client = window.supabaseClient || window.supabase;
+        if (!client || typeof client.from !== 'function') return;
+
+        try {
+            var res = await client
+                .from('site_settings')
+                .select('id, announcement_enabled, announcement_text_id, announcement_text_en, announcement_link, official_whatsapp, maintenance_mode, updated_at')
+                .eq('id', 1)
+                .maybeSingle();
+
+            if (!res.error && res.data) {
+                try {
+                    localStorage.setItem(SITE_SETTINGS_CACHE_KEY, JSON.stringify(res.data));
+                } catch (e) {}
+                applySiteSettings(res.data);
+            }
+        } catch (err) {
+            console.warn('Gagal memuat site_settings publik:', err);
+        }
+    }
+
+    window.applyAnnouncementBar = applyAnnouncementBar;
+    window.normalizeWhatsappNumber = normalizeWhatsappNumber;
+    window.HeyYouthSiteSettings = {
+        normalizeWhatsappNumber: normalizeWhatsappNumber,
+        getCachedSiteSettings: getCachedSiteSettings,
+        getOfficialWhatsappNumber: getOfficialWhatsappNumber,
+        applyAnnouncementBar: applyAnnouncementBar
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initSiteSettings);
+    } else {
+        initSiteSettings();
     }
 })();
 
