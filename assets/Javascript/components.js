@@ -111,7 +111,7 @@
           <h4 class="text-white font-bold mb-4 uppercase text-xs tracking-wider h-6 flex items-center">Follow Us</h4>
           <p class="text-xs mb-3 text-gray-500 mt-4">Follow us to keep you updated with our latest activities</p>
           <div class="flex space-x-3">
-            <a href="https://www.instagram.com/heyyouth_id/" class="w-8 h-8 rounded bg-gray-800 flex items-center justify-center hover:bg-primary hover:text-white transition-all"><i class="fab fa-instagram"></i></a>
+            <a href="https://www.instagram.com/heyyouth_id/" id="footer-instagram-link" class="w-8 h-8 rounded bg-gray-800 flex items-center justify-center hover:bg-primary hover:text-white transition-all"><i class="fab fa-instagram"></i></a>
             <a href="https://www.linkedin.com/company/heyyouth-official/" class="w-8 h-8 rounded bg-gray-800 flex items-center justify-center hover:bg-primary hover:text-white transition-all"><i class="fab fa-linkedin-in"></i></a>
             <a href="https://www.youtube.com/@HeyYouthIndonesia" class="w-8 h-8 rounded bg-gray-800 flex items-center justify-center hover:bg-primary hover:text-white transition-all"><i class="fab fa-youtube"></i></a>
             <a href="https://www.tiktok.com/@heyyouth.id" class="w-8 h-8 rounded bg-gray-800 flex items-center justify-center hover:bg-primary hover:text-white transition-all"><i class="fab fa-tiktok"></i></a>
@@ -690,6 +690,20 @@ window.closeSpotifyPlayer = function() {
         }
     }
 
+    var DEFAULT_INSTAGRAM_URL = 'https://www.instagram.com/heyyouth_id/';
+
+    function applyOfficialInstagram(settings) {
+        var raw = settings && settings.instagram_url;
+        var url = (raw && /^https?:\/\//i.test(String(raw).trim())) ? String(raw).trim() : DEFAULT_INSTAGRAM_URL;
+        var footerLink = document.getElementById('footer-instagram-link');
+        if (footerLink) footerLink.href = url;
+        var igItem = DEFAULT_COMMAND_ITEMS.find(function (item) { return item.id === 'act-ig'; });
+        if (igItem) {
+            igItem.url = url;
+            igItem.external = true;
+        }
+    }
+
     function applyAnnouncementBar(settings) {
         var existing = document.getElementById('announcement-bar');
         var isDismissed = false;
@@ -815,6 +829,7 @@ window.closeSpotifyPlayer = function() {
         applyAnnouncementBar(settings);
         applyMaintenanceMode(settings);
         applyOfficialWhatsapp(settings);
+        applyOfficialInstagram(settings);
     }
 
     async function initSiteSettings() {
@@ -829,7 +844,7 @@ window.closeSpotifyPlayer = function() {
         try {
             var res = await client
                 .from('site_settings')
-                .select('id, announcement_enabled, announcement_text_id, announcement_text_en, announcement_link, official_whatsapp, maintenance_mode, updated_at')
+                .select('id, announcement_enabled, announcement_text_id, announcement_text_en, announcement_link, official_whatsapp, instagram_url, maintenance_mode, updated_at')
                 .eq('id', 1)
                 .maybeSingle();
 
@@ -850,7 +865,8 @@ window.closeSpotifyPlayer = function() {
         normalizeWhatsappNumber: normalizeWhatsappNumber,
         getCachedSiteSettings: getCachedSiteSettings,
         getOfficialWhatsappNumber: getOfficialWhatsappNumber,
-        applyAnnouncementBar: applyAnnouncementBar
+        applyAnnouncementBar: applyAnnouncementBar,
+        applyOfficialInstagram: applyOfficialInstagram
     };
 
     if (document.readyState === 'loading') {

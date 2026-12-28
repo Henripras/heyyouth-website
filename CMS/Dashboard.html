@@ -1806,8 +1806,11 @@
                         <div class="p-4 rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-gray-50/50 dark:bg-white/[0.02] space-y-4">
                             <div class="flex items-center justify-between gap-4">
                                 <div>
-                                    <h3 class="text-sm font-bold text-gray-900 dark:text-white">Banner Pengumuman Global</h3>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">Tampilkan bar pengumuman di atas navbar pada semua halaman publik.</p>
+                                    <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                        <i class="fas fa-bullhorn text-[#00A3FF] text-xs"></i>
+                                        <span>Banner Pengumuman Global</span>
+                                    </h3>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Tampilkan bar pengumuman di atas navbar pada semua halaman publik.</p>
                                 </div>
                                 <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                                     <input type="checkbox" id="ss-announcement-enabled" class="w-4 h-4 accent-[#00A3FF] rounded cursor-pointer">
@@ -1842,36 +1845,65 @@
                             </div>
                         </div>
 
-                        <!-- Section: WhatsApp Resmi -->
-                        <div class="p-4 rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-gray-50/50 dark:bg-white/[0.02] space-y-2">
-                            <label for="ss-official-whatsapp" class="block text-sm font-bold text-gray-900 dark:text-white">
-                                Nomor WhatsApp Resmi Admin
-                            </label>
-                            <p class="text-xs text-gray-500 dark:text-gray-400">
-                                Nomor akan otomatis dinormalisasi (awalan 0 diubah menjadi 62) untuk tautan WhatsApp publik.
-                            </p>
-                            <input type="text" id="ss-official-whatsapp" placeholder="Contoh: 081234567890 atau 6281234567890"
-                                class="w-full md:max-w-md px-3.5 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-white dark:bg-[#141418] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/40">
-                            <p class="text-xs text-gray-500 dark:text-gray-400">
-                                Preview tautan: <span id="ss-whatsapp-preview" class="font-mono text-[#00A3FF]">-</span>
-                            </p>
+                        <!-- Section: Kontak & Media Sosial -->
+                        <div class="p-4 rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-gray-50/50 dark:bg-white/[0.02] space-y-4">
+                            <div>
+                                <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                    <i class="fas fa-address-book text-[#00A3FF] text-xs"></i>
+                                    <span>Kontak & Media Sosial</span>
+                                </h3>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                    Nomor WhatsApp resmi dan tautan media sosial yang dipakai pada halaman publik.
+                                </p>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="ss-official-whatsapp" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5 flex items-center gap-1.5">
+                                        <i class="fab fa-whatsapp text-[#25D366]"></i>
+                                        Nomor WhatsApp Resmi Admin
+                                    </label>
+                                    <div class="relative">
+                                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#25D366] pointer-events-none"><i class="fab fa-whatsapp"></i></span>
+                                        <input type="text" id="ss-official-whatsapp" placeholder="Contoh: 081234567890 atau 6281234567890"
+                                            class="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-white dark:bg-[#141418] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/40">
+                                    </div>
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5">
+                                        Preview tautan: <span id="ss-whatsapp-preview" class="font-mono text-[#00A3FF]">-</span>
+                                    </p>
+                                </div>
+                                <div>
+                                    <label for="ss-instagram-url" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5 flex items-center gap-1.5">
+                                        <i class="fab fa-instagram text-[#E1306C]"></i>
+                                        URL Instagram Resmi
+                                    </label>
+                                    <div class="relative">
+                                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#E1306C] pointer-events-none"><i class="fab fa-instagram"></i></span>
+                                        <input type="text" id="ss-instagram-url" placeholder="https://www.instagram.com/heyyouth_id/"
+                                            class="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-[#3A3A44] bg-white dark:bg-[#141418] text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00A3FF]/40">
+                                    </div>
+                                    <p class="text-[11px] text-gray-400 mt-1">Kosongkan untuk memakai default @heyyouth_id.</p>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Section: Maintenance Mode -->
-                        <div class="p-4 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20 flex flex-wrap items-center justify-between gap-4">
-                            <div>
-                                <h3 class="text-sm font-bold text-amber-900 dark:text-amber-300 flex items-center gap-2">
-                                    <i class="fas fa-tools"></i>
-                                    <span>Mode Pemeliharaan (Maintenance Mode)</span>
-                                </h3>
-                                <p class="text-xs text-amber-800/80 dark:text-amber-200/70 mt-0.5">
-                                    Jika aktif, seluruh halaman publik menampilkan layar pemeliharaan. Halaman <code>/CMS/*</code> tetap dapat diakses admin.
-                                </p>
+                        <div class="p-4 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-4">
+                                <div>
+                                    <h3 class="text-sm font-bold text-amber-900 dark:text-amber-300 flex items-center gap-2">
+                                        <i class="fas fa-triangle-exclamation"></i>
+                                        <span>Saklar Darurat — Mode Pemeliharaan</span>
+                                    </h3>
+                                    <p class="text-xs text-amber-800/80 dark:text-amber-200/70 mt-0.5">
+                                        Jika aktif, seluruh halaman publik menampilkan layar pemeliharaan. Halaman <code>/CMS/*</code> tetap dapat diakses admin.
+                                    </p>
+                                </div>
+                                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                    <input type="checkbox" id="ss-maintenance-mode" class="w-4 h-4 accent-amber-600 rounded cursor-pointer">
+                                    <span class="text-xs font-bold text-amber-900 dark:text-amber-200">Aktifkan Maintenance</span>
+                                </label>
                             </div>
-                            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                                <input type="checkbox" id="ss-maintenance-mode" class="w-4 h-4 accent-amber-600 rounded cursor-pointer">
-                                <span class="text-xs font-bold text-amber-900 dark:text-amber-200">Aktifkan Maintenance</span>
-                            </label>
                         </div>
 
                         <div class="flex items-center justify-end gap-3 pt-2">

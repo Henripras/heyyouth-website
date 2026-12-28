@@ -75,6 +75,7 @@
         var textEnEl = document.getElementById('ss-announcement-text-en');
         var linkEl = document.getElementById('ss-announcement-link');
         var waEl = document.getElementById('ss-official-whatsapp');
+        var instagramEl = document.getElementById('ss-instagram-url');
         var maintenanceEl = document.getElementById('ss-maintenance-mode');
         var updatedAtEl = document.getElementById('ss-updated-at');
 
@@ -83,6 +84,7 @@
         if (textEnEl) textEnEl.value = data.announcement_text_en || '';
         if (linkEl) linkEl.value = data.announcement_link || '';
         if (waEl) waEl.value = data.official_whatsapp || '';
+        if (instagramEl) instagramEl.value = data.instagram_url || '';
         if (maintenanceEl) maintenanceEl.checked = Boolean(data.maintenance_mode);
         if (updatedAtEl) updatedAtEl.textContent = formatUpdatedAt(data.updated_at);
 
@@ -113,7 +115,7 @@
         try {
             var result = await client
                 .from('site_settings')
-                .select('id, announcement_enabled, announcement_text_id, announcement_text_en, announcement_link, official_whatsapp, maintenance_mode, updated_at')
+                .select('id, announcement_enabled, announcement_text_id, announcement_text_en, announcement_link, official_whatsapp, instagram_url, maintenance_mode, updated_at')
                 .eq('id', 1)
                 .maybeSingle();
 
@@ -158,11 +160,18 @@
         var textEnEl = document.getElementById('ss-announcement-text-en');
         var linkEl = document.getElementById('ss-announcement-link');
         var waEl = document.getElementById('ss-official-whatsapp');
+        var instagramEl = document.getElementById('ss-instagram-url');
         var maintenanceEl = document.getElementById('ss-maintenance-mode');
 
         var linkValue = linkEl ? linkEl.value.trim() : '';
         if (linkValue && !/^(https?:\/\/|\/)/i.test(linkValue)) {
             showStatusToast('Link pengumuman harus diawali https://, http://, atau /.', 'error');
+            return false;
+        }
+
+        var instagramValue = instagramEl ? instagramEl.value.trim() : '';
+        if (instagramValue && !/^https?:\/\//i.test(instagramValue)) {
+            showStatusToast('URL Instagram harus diawali https:// atau http://.', 'error');
             return false;
         }
 
@@ -173,6 +182,7 @@
             announcement_text_en: textEnEl ? textEnEl.value.trim() : '',
             announcement_link: linkValue,
             official_whatsapp: normalizedWa,
+            instagram_url: instagramValue,
             maintenance_mode: maintenanceEl ? Boolean(maintenanceEl.checked) : false,
             updated_at: new Date().toISOString()
         };
@@ -232,8 +242,10 @@
     }
 
     if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadSiteSettings);
         document.addEventListener('DOMContentLoaded', bindSiteSettingsEvents);
     } else {
+        loadSiteSettings();
         bindSiteSettingsEvents();
     }
 

@@ -12,9 +12,14 @@ CREATE TABLE IF NOT EXISTS public.site_settings (
     announcement_text_en TEXT NOT NULL DEFAULT '',
     announcement_link TEXT NOT NULL DEFAULT '',
     official_whatsapp TEXT NOT NULL DEFAULT '',
+    instagram_url TEXT NOT NULL DEFAULT '',
     maintenance_mode BOOLEAN NOT NULL DEFAULT FALSE,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT TIMEZONE('utc'::text, NOW())
 );
+
+-- Tambahan kolom (idempotent, aman bila tabel sudah dibuat lebih dulu)
+ALTER TABLE public.site_settings
+    ADD COLUMN IF NOT EXISTS instagram_url TEXT NOT NULL DEFAULT '';
 
 -- Seed row singleton awal (id = 1) secara idempotent
 INSERT INTO public.site_settings (id)
